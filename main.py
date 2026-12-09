@@ -33,13 +33,17 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # ==================== НАСТРОЙКИ ====================
-BOT_TOKEN = "9091160518:AAEGgwyxGBIwLGvpxstaRpqx3DeUSnYv4VE"
-ADMIN_CHAT_ID = 8967335147
-ADMIN_USER_IDS = {8967335147}
-BASE_WEBHOOK_URL = "https://tg-view-bot.wasmer.app"
-PORT = int(os.environ.get("PORT", 8080))
+BOT_TOKEN = os.getenv("BOT_TOKEN")
+ADMIN_CHAT_ID = int(os.getenv("ADMIN_CHAT_ID", "0"))
+ADMIN_USER_IDS = {
+    int(x) for x in os.getenv("ADMIN_USER_IDS", "").split(",") if x.strip().isdigit()
+}
+BASE_WEBHOOK_URL = os.getenv("BASE_WEBHOOK_URL", "").rstrip("/")
+PORT = int(os.getenv("PORT", 8080))
 
-CSV_FILE = "leads.csv"
+if not BOT_TOKEN:
+    raise RuntimeError("Критическая ошибка: BOT_TOKEN не задан в переменных окружения")
+CSV_FILE = "/tmp/leads.csv"
 PHONE_REGEX = re.compile(r"^\+?[\d\s\-\(\)]{10,20}$")
 
 # --- Инициализация ---
@@ -167,7 +171,8 @@ def csv_to_xlsx() -> str:
     with open(CSV_FILE, encoding="utf-8") as f:
         for row in csv.reader(f, delimiter=";"):
             ws.append(row)
-    path = f"leads_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    # Сохраняем тоже в /tmp
+    path = f"/tmp/leads_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
     wb.save(path)
     return path
 
